@@ -1,4 +1,17 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
 :root {
+  --color-danfe-indigo: #2c2b68;
+  --color-danfe-teal: #06d6a0;
+  --color-danfe-amber: #ff9f1c;
+  --color-danfe-crimson: #e63946;
+  --color-danfe-cream: #f8f9fa;
+  --color-festival-magenta: #d81159;
+  --color-festival-yellow: #ffd166;
+  --color-ink: #1e1b4b;
+  --color-coral: #ff8fa3;
   --font-display:
     Spline Sans, Inter, ui-sans-serif, system-ui, sans-serif, Apple Color Emoji, Segoe UI Emoji,
     Segoe UI Symbol, Noto Color Emoji;

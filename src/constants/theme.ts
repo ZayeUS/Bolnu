@@ -1,26 +1,38 @@
 /**
- * Below are the colors that are used in the app. The colors are defined in the light and dark mode.
- * There are many other ways to style your app. For example, [Nativewind](https://www.nativewind.dev/), [Tamagui](https://tamagui.dev/), [unistyles](https://unistyl.es/), etc.
+ * Semantic colors for StyleSheet components.
+ * Class-based styles should use the same tokens via Tailwind (`bg-danfe-cream`, `text-ink`).
  */
 
 import '@/global.css';
 
 import { Platform } from 'react-native';
 
+import { palette } from '@/constants/palette';
+
+export { palette };
+
 export const Colors = {
   light: {
-    text: '#000000',
-    background: '#ffffff',
-    backgroundElement: '#F0F0F3',
-    backgroundSelected: '#E0E1E6',
-    textSecondary: '#60646C',
+    text: palette.ink,
+    background: palette.danfe.cream,
+    backgroundElement: '#FFFFFF',
+    backgroundSelected: '#E4E3F2',
+    textSecondary: '#4A476E',
+    action: palette.danfe.crimson,
+    reward: palette.danfe.amber,
+    success: palette.danfe.teal,
+    incorrect: palette.coral,
   },
   dark: {
-    text: '#ffffff',
-    background: '#000000',
-    backgroundElement: '#212225',
-    backgroundSelected: '#2E3135',
-    textSecondary: '#B0B4BA',
+    text: palette.danfe.cream,
+    background: palette.danfe.indigo,
+    backgroundElement: '#3B3A8C',
+    backgroundSelected: '#4E4C9E',
+    textSecondary: '#D5D4E8',
+    action: palette.danfe.crimson,
+    reward: palette.danfe.amber,
+    success: palette.danfe.teal,
+    incorrect: palette.coral,
   },
 } as const;
 
