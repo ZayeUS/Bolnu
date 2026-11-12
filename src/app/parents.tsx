@@ -6,7 +6,7 @@ import { AppState, Linking, Platform, Pressable, StyleSheet, Switch, Text, View 
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AuthButton } from '@/components/ui/auth-button';
-import { RiseIn } from '@/components/ui/rise-in';
+import { RiseIn } from '@/components/motion/rise-in';
 import { Fonts, palette } from '@/constants/theme';
 import { auth } from '@/lib/firebase';
 import {

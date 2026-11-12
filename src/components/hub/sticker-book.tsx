@@ -3,9 +3,9 @@ import { Image } from 'expo-image';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { pathArt } from '@/components/hub/art';
-import { wordAudio } from '@/components/hub/word-audio';
-import { RiseIn } from '@/components/ui/rise-in';
+import { pathArt } from '@/content/path-art';
+import { wordAudio } from '@/content/word-audio';
+import { RiseIn } from '@/components/motion/rise-in';
 import { Fonts, palette } from '@/constants/theme';
 import { touch } from '@/lib/touch';
 import type { LearningSticker } from '@/types/path';
@@ -33,11 +33,13 @@ export function StickerBook({ stickers }: StickerBookProps) {
 
   return (
     <View style={styles.wrap}>
-      <Text style={styles.kicker}>Sticker book</Text>
-      <Text style={styles.title}>Treasures</Text>
-      <Text style={styles.count}>
-        {found} of {stickers.length} found
-      </Text>
+      <RiseIn>
+        <Text style={styles.kicker}>Sticker book</Text>
+        <Text style={styles.title}>Treasures</Text>
+        <Text style={styles.count}>
+          {found} of {stickers.length} found
+        </Text>
+      </RiseIn>
       <View style={styles.grid}>
         {stickers.map((sticker, index) => (
           <RiseIn key={sticker.id} delay={index * 40} style={styles.slot}>

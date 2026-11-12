@@ -5,19 +5,22 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, {
   Easing,
+  runOnJS,
   useAnimatedStyle,
   useSharedValue,
   withDelay,
   withSequence,
+  withSpring,
   withTiming,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { pathArt } from '@/components/hub/art';
-import { Danfe } from '@/components/hub/danfe';
+import { pathArt } from '@/content/path-art';
+import { Danfe } from '@/components/mascot/danfe';
 import { UnitFinale } from '@/components/hub/unit-finale';
-import { useReduceMotion } from '@/components/hub/use-reduce-motion';
-import { askAudio, wordAudio } from '@/components/hub/word-audio';
+import { useReduceMotion } from '@/hooks/use-reduce-motion';
+import { askAudio, wordAudio } from '@/content/word-audio';
+import { ENTER_SPRING, FADE_IN, FADE_OUT, POP_SPRING } from '@/components/motion/springs';
 import { AuthButton } from '@/components/ui/auth-button';
 import { Fonts, palette } from '@/constants/theme';
 import { touch } from '@/lib/touch';
@@ -131,9 +134,20 @@ export function LessonPlayer({ node, nodes, medals, saving, error, onClose, onCo
   const heardPlayback = useRef(false);
   const fade = useSharedValue(1);
   const slide = useSharedValue(0);
+  const screen = useSharedValue(reduceMotion ? 1 : 0);
+  const screenY = useSharedValue(reduceMotion ? 0 : 28);
+  const bar = useSharedValue(0);
+  const closing = useRef(false);
   const stageStyle = useAnimatedStyle(() => ({
     opacity: fade.value,
     transform: [{ translateY: slide.value }],
+  }));
+  const screenStyle = useAnimatedStyle(() => ({
+    opacity: screen.value,
+    transform: [{ translateY: screenY.value }],
+  }));
+  const fillStyle = useAnimatedStyle(() => ({
+    transform: [{ scaleX: bar.value }],
   }));
 
   useEffect(() => {
@@ -144,6 +158,21 @@ export function LessonPlayer({ node, nodes, medals, saving, error, onClose, onCo
   useEffect(() => {
     void setAudioModeAsync({ playsInSilentMode: true });
   }, []);
+
+  useEffect(() => {
+    if (reduceMotion) {
+      screen.value = 1;
+      screenY.value = 0;
+      return;
+    }
+    screen.value = withTiming(1, FADE_IN);
+    screenY.value = withSpring(0, ENTER_SPRING);
+  }, [reduceMotion, screen, screenY]);
+
+  useEffect(() => {
+    const next = stage === 'teach' ? 0.34 : stage === 'match' ? 0.72 : 1;
+    bar.value = reduceMotion ? next : withSpring(next, { duration: 420, dampingRatio: 0.9 });
+  }, [bar, reduceMotion, stage]);
 
   useEffect(() => {
     if (!audible) return;
@@ -198,9 +227,9 @@ export function LessonPlayer({ node, nodes, medals, saving, error, onClose, onCo
   function arrive() {
     if (reduceMotion) return;
     fade.value = 0;
-    slide.value = 22;
-    fade.value = withTiming(1, { duration: 240 });
-    slide.value = withTiming(0, { duration: 280, easing: Easing.out(Easing.cubic) });
+    slide.value = 18;
+    fade.value = withTiming(1, FADE_IN);
+    slide.value = withSpring(0, ENTER_SPRING);
   }
 
   function leaveThen(next: () => void, incoming = true) {
@@ -208,12 +237,37 @@ export function LessonPlayer({ node, nodes, medals, saving, error, onClose, onCo
       next();
       return;
     }
-    fade.value = withTiming(0, { duration: 160 });
-    slide.value = withTiming(-18, { duration: 180, easing: Easing.in(Easing.cubic) });
+    fade.value = withTiming(0, FADE_OUT);
+    slide.value = withTiming(-16, FADE_OUT);
     later(() => {
       next();
       if (incoming) arrive();
-    }, 170);
+    }, FADE_OUT.duration);
+  }
+
+  function reopenLesson() {
+    closing.current = false;
+    screen.value = 1;
+    screenY.value = 0;
+  }
+
+  function leaveScreen(next: () => void) {
+    if (closing.current) return;
+    if (reduceMotion) {
+      next();
+      return;
+    }
+    closing.current = true;
+    screen.value = withTiming(0, FADE_OUT, (finished) => {
+      if (finished) runOnJS(next)();
+      else runOnJS(reopenLesson)();
+    });
+    screenY.value = withTiming(18, FADE_OUT);
+  }
+
+  function requestClose() {
+    if (saving || locked) return;
+    leaveScreen(onClose);
   }
 
   function hear() {
@@ -247,7 +301,6 @@ export function LessonPlayer({ node, nodes, medals, saving, error, onClose, onCo
   }
 
   const meaning = numberName(node.english);
-  const progress = stage === 'teach' ? 0.34 : stage === 'match' ? 0.72 : 1;
   const earned = chest ? 0 : starsFor(mistakes);
   const unitMedal =
     node.prize === 'medal' ? (medals.find((medal) => medal.slug === node.medalSlug) ?? FEAST_MEDAL) : null;
@@ -269,19 +322,20 @@ export function LessonPlayer({ node, nodes, medals, saving, error, onClose, onCo
         : `${earned} bright stars.`;
 
   return (
-    <View style={[styles.screen, { paddingTop: insets.top + 8, paddingBottom: Math.max(insets.bottom, 16) }]}>
+    <Animated.View
+      style={[styles.screen, screenStyle, { paddingTop: insets.top + 8, paddingBottom: Math.max(insets.bottom, 16) }]}>
       <View style={styles.top}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Close lesson"
           disabled={saving || locked}
-          onPress={onClose}
+          onPress={requestClose}
           onPressIn={() => touch('tap')}
           style={[styles.close, locked && styles.blocked]}>
           <Text style={styles.closeLabel}>×</Text>
         </Pressable>
         <View style={styles.track}>
-          <View style={[styles.fill, { width: `${Math.round(progress * 100)}%` }]} />
+          <Animated.View style={[styles.fill, fillStyle]} />
         </View>
       </View>
 
@@ -289,7 +343,7 @@ export function LessonPlayer({ node, nodes, medals, saving, error, onClose, onCo
       {stage === 'teach' ? (
         <View style={styles.teach}>
           <View style={styles.leadRow}>
-            <Danfe mood="idle" width={64} height={76} reduceMotion={reduceMotion} />
+            <Danfe mood="idle" speaking={audible} width={64} height={76} reduceMotion={reduceMotion} />
             <Text style={[styles.promptLead, styles.leadBeside]}>{chest ? 'Open the chest' : 'Say it with me'}</Text>
           </View>
           <View style={styles.teachBody}>
@@ -307,6 +361,7 @@ export function LessonPlayer({ node, nodes, medals, saving, error, onClose, onCo
           <View style={styles.leadRow}>
             <Danfe
               mood={wrongArt ? 'wrong' : rightArt ? 'hop' : 'idle'}
+              speaking={audible}
               width={64}
               height={76}
               reduceMotion={reduceMotion}
@@ -388,13 +443,13 @@ export function LessonPlayer({ node, nodes, medals, saving, error, onClose, onCo
               leaveThen(() => setStage(chest ? 'celebrate' : 'match'));
               return;
             }
-            onComplete(chest ? 0 : mistakes);
+            leaveScreen(() => onComplete(chest ? 0 : mistakes));
           }}
           style={styles.action}
         />
       ) : null}
       {locked ? <View pointerEvents="auto" style={styles.lock} /> : null}
-    </View>
+    </Animated.View>
   );
 }
 
@@ -504,13 +559,7 @@ function PopStar({
       scale.value = 1;
       return;
     }
-    scale.value = withDelay(
-      280 + index * 320,
-      withSequence(
-        withTiming(1.28, { duration: 200, easing: Easing.out(Easing.cubic) }),
-        withTiming(1, { duration: 140 }),
-      ),
-    );
+    scale.value = withDelay(160 + index * 140, withSpring(1, POP_SPRING));
   }, [filled, index, reduceMotion, scale]);
 
   const style = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
@@ -575,7 +624,7 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
     left: 0,
-    backgroundColor: '#FFF7EF',
+    backgroundColor: palette.canvas,
     paddingHorizontal: 20,
     zIndex: 5,
   },
@@ -617,9 +666,11 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   fill: {
+    width: '100%',
     height: 14,
     borderRadius: 7,
     backgroundColor: palette.danfe.amber,
+    transformOrigin: 'left center',
   },
   body: {
     flex: 1,

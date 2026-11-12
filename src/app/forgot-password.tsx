@@ -15,7 +15,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AuthButton } from '@/components/ui/auth-button';
-import { RiseIn } from '@/components/ui/rise-in';
+import { RiseIn } from '@/components/motion/rise-in';
 import { touch } from '@/lib/touch';
 import { Fonts, palette } from '@/constants/theme';
 import { authErrorMessage } from '@/lib/auth-errors';

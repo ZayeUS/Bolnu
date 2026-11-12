@@ -18,6 +18,8 @@ export const palette = {
     /** Lesson cards and the main screen surface. */
     cream: "#F8F9FA",
   },
+  /** Warm page behind the hub, lessons, and streak. */
+  canvas: "#FFF7EF",
   festival: {
     /** Holi gulal accent for confetti, banners, and reward badges. */
     magenta: "#D81159",

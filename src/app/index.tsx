@@ -1,4 +1,3 @@
-import { Image } from 'expo-image';
 import { router, usePathname } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { onAuthStateChanged } from 'firebase/auth';
@@ -6,8 +5,10 @@ import { useEffect } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { Danfe } from '@/components/mascot/danfe';
+import { RiseIn } from '@/components/motion/rise-in';
 import { AuthButton } from '@/components/ui/auth-button';
-import { RiseIn } from '@/components/ui/rise-in';
+import { useReduceMotion } from '@/hooks/use-reduce-motion';
 import { Fonts, palette } from '@/constants/theme';
 import { destinationForToken } from '@/lib/continue-account';
 import { auth } from '@/lib/firebase';
@@ -17,6 +18,7 @@ const LOGO_HEIGHT = 246;
 
 export default function WelcomeScreen() {
   const pathname = usePathname();
+  const reduceMotion = useReduceMotion();
 
   useEffect(() => {
     if (pathname !== '/') return;
@@ -49,11 +51,12 @@ export default function WelcomeScreen() {
         <RiseIn distance={22}>
           <View style={styles.mascotWrap}>
             <View style={styles.groundShadow} />
-            <Image
-              source={require('@/assets/images/logo/logo.png')}
-              style={styles.mascot}
-              contentFit="contain"
-              accessibilityLabel="Danfe, the Bolnu mascot"
+            <Danfe
+              mood="idle"
+              width={LOGO_WIDTH}
+              height={LOGO_HEIGHT}
+              reduceMotion={reduceMotion}
+              label="Danfe, the Bolnu mascot"
             />
           </View>
         </RiseIn>
@@ -91,10 +94,6 @@ const styles = StyleSheet.create({
     height: LOGO_HEIGHT,
     alignItems: 'center',
     justifyContent: 'flex-end',
-  },
-  mascot: {
-    width: LOGO_WIDTH,
-    height: LOGO_HEIGHT,
   },
   groundShadow: {
     position: 'absolute',

@@ -3,8 +3,8 @@ import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 
 import '@/global.css';
-import { AnimatedSplashOverlay } from '@/components/animated-icon';
-import { ReminderSync } from '@/components/reminder-sync';
+import { AnimatedSplashOverlay } from '@/components/brand/splash-overlay';
+import { ReminderSync } from '@/components/reminders/reminder-sync';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { startFirebase } from '@/lib/firebase';
 import { loadHapticsPreference } from '@/lib/touch';
@@ -28,13 +28,12 @@ export default function RootLayout() {
         <Stack.Screen name="sign-up" />
         <Stack.Screen name="sign-in" />
         <Stack.Screen name="forgot-password" />
-        <Stack.Screen name="onboarding" />
-        <Stack.Screen name="reminders" />
-        <Stack.Screen name="dashboard" />
+        <Stack.Screen name="onboarding" options={{ animation: 'fade' }} />
+        <Stack.Screen name="reminders" options={{ animation: 'fade' }} />
+        <Stack.Screen name="dashboard" options={{ animation: 'fade' }} />
         <Stack.Screen name="parents" options={{ animation: 'slide_from_bottom' }} />
-        <Stack.Screen name="terms" />
-        <Stack.Screen name="privacy" />
-        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="terms" options={{ animation: 'slide_from_bottom' }} />
+        <Stack.Screen name="privacy" options={{ animation: 'slide_from_bottom' }} />
       </Stack>
     </ThemeProvider>
   );

@@ -59,7 +59,7 @@ export default function DashboardScreen() {
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-    backgroundColor: '#FFF7EF',
+    backgroundColor: palette.canvas,
   },
   loading: {
     flex: 1,

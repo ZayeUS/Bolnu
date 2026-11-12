@@ -1,8 +1,11 @@
 import { Image } from 'expo-image';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 
+import { SLIDE_SPRING } from '@/components/motion/springs';
 import { Fonts, palette } from '@/constants/theme';
+import { useReduceMotion } from '@/hooks/use-reduce-motion';
 import { touch } from '@/lib/touch';
 
 export type HubTab = 'map' | 'aviary' | 'stickers';
@@ -19,13 +22,53 @@ type HubBarProps = {
 };
 
 export function HubBar({ tab, onChange }: HubBarProps) {
+  const reduceMotion = useReduceMotion();
+  const [trackWidth, setTrackWidth] = useState(0);
+  const index = Math.max(0, TABS.findIndex((item) => item.id === tab));
+
   return (
     <View style={styles.bar}>
-      {TABS.map((item) => (
-        <HubTabButton key={item.id} item={item} selected={tab === item.id} onPress={() => onChange(item.id)} />
-      ))}
+      <View style={styles.track} onLayout={(event) => setTrackWidth(event.nativeEvent.layout.width)}>
+        {trackWidth > 0 ? (
+          <SelectionPill index={index} width={trackWidth} reduceMotion={reduceMotion} />
+        ) : null}
+        <View style={styles.row}>
+          {TABS.map((item) => (
+            <HubTabButton
+              key={item.id}
+              item={item}
+              selected={tab === item.id}
+              onPress={() => onChange(item.id)}
+            />
+          ))}
+        </View>
+      </View>
     </View>
   );
+}
+
+function SelectionPill({
+  index,
+  width,
+  reduceMotion,
+}: {
+  index: number;
+  width: number;
+  reduceMotion: boolean;
+}) {
+  const slot = width / TABS.length;
+  const x = useSharedValue(index);
+
+  useEffect(() => {
+    x.value = reduceMotion ? index : withSpring(index, SLIDE_SPRING);
+  }, [index, reduceMotion, x]);
+
+  const pill = useAnimatedStyle(() => ({
+    width: slot,
+    transform: [{ translateX: slot * x.value }],
+  }));
+
+  return <Animated.View pointerEvents="none" style={[styles.pill, pill]} />;
 }
 
 function HubTabButton({
@@ -50,9 +93,9 @@ function HubTabButton({
         setPressed(true);
       }}
       onPressOut={() => setPressed(false)}
-      style={[styles.tab, selected && styles.tabSelected, pressed && styles.tabPressed]}>
+      style={[styles.tab, pressed && styles.tabPressed]}>
       {item.id === 'aviary' ? (
-        <Image source={require('@/assets/images/logo/logo.png')} style={styles.bird} contentFit="contain" />
+        <Image source={require('@/assets/images/danfe/standing.png')} style={styles.bird} contentFit="contain" />
       ) : (
         <Text style={styles.glyph}>{item.id === 'map' ? '🏠' : '🎒'}</Text>
       )}
@@ -63,7 +106,6 @@ function HubTabButton({
 
 const styles = StyleSheet.create({
   bar: {
-    flexDirection: 'row',
     padding: 6,
     borderRadius: 28,
     backgroundColor: '#FFFFFF',
@@ -75,6 +117,20 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 8 },
     elevation: 6,
   },
+  track: {
+    position: 'relative',
+  },
+  row: {
+    flexDirection: 'row',
+  },
+  pill: {
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    left: 0,
+    borderRadius: 22,
+    backgroundColor: '#FFF1F2',
+  },
   tab: {
     flex: 1,
     minHeight: 58,
@@ -82,9 +138,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 2,
-  },
-  tabSelected: {
-    backgroundColor: '#FFF1F2',
   },
   tabPressed: {
     opacity: 0.8,

@@ -2,9 +2,10 @@ import { Image } from 'expo-image';
 import LottieView from 'lottie-react-native';
 import { useEffect } from 'react';
 import { Platform, StyleSheet, Text, View } from 'react-native';
-import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withDelay, withSpring } from 'react-native-reanimated';
 
-import { medalArt } from '@/components/hub/art';
+import { POP_SPRING } from '@/components/motion/springs';
+import { medalArt } from '@/content/path-art';
 import { Fonts, palette } from '@/constants/theme';
 import { touch } from '@/lib/touch';
 import type { LearningMedal } from '@/types/path';
@@ -23,7 +24,7 @@ export function UnitFinale({ medal, reduceMotion }: UnitFinaleProps) {
   useEffect(() => {
     touch('success');
     if (reduceMotion) return;
-    scale.value = withDelay(420, withTiming(1, { duration: 520, easing: Easing.out(Easing.back(1.7)) }));
+    scale.value = withDelay(280, withSpring(1, POP_SPRING));
   }, [reduceMotion, scale]);
 
   const medalStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
@@ -34,7 +35,7 @@ export function UnitFinale({ medal, reduceMotion }: UnitFinaleProps) {
         <LottieView source={finale} autoPlay loop={false} style={styles.lottie} />
       ) : (
         <Image
-          source={require('@/assets/images/logo/completed.png')}
+          source={require('@/assets/images/danfe/cheering.png')}
           style={styles.bird}
           contentFit="contain"
           transition={0}

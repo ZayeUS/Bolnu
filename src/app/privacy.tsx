@@ -1,4 +1,4 @@
-import { LegalDocument } from '@/components/legal-document';
+import { LegalDocument } from '@/components/legal/legal-document';
 import { LEGAL_UPDATED, privacySections } from '@/constants/legal';
 
 export default function PrivacyScreen() {

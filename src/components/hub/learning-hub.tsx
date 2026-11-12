@@ -1,6 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-import Animated, { Easing, interpolate, runOnJS, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, {
+  Extrapolation,
+  interpolate,
+  runOnJS,
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+} from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Aviary } from '@/components/hub/aviary';
@@ -11,7 +18,8 @@ import { PathMap } from '@/components/hub/path-map';
 import { StatsHeader } from '@/components/hub/stats-header';
 import { StickerBook } from '@/components/hub/sticker-book';
 import { StreakCheckIn } from '@/components/hub/streak-check-in';
-import { useReduceMotion } from '@/components/hub/use-reduce-motion';
+import { SLIDE_SPRING } from '@/components/motion/springs';
+import { useReduceMotion } from '@/hooks/use-reduce-motion';
 import { AuthButton } from '@/components/ui/auth-button';
 import { palette } from '@/constants/theme';
 import { auth } from '@/lib/firebase';
@@ -24,6 +32,7 @@ export function LearningHub({ initialPath = null }: { initialPath?: LearningPath
   const reduceMotion = useReduceMotion();
   const slide = useSharedValue(0);
   const [tab, setTab] = useState<HubTab>('map');
+  const [pendingTab, setPendingTab] = useState<HubTab | null>(null);
   const [path, setPath] = useState<LearningPath | null>(initialPath);
   const [error, setError] = useState<string | null>(null);
   const [lesson, setLesson] = useState<LearningNode | null>(null);
@@ -35,7 +44,9 @@ export function LearningHub({ initialPath = null }: { initialPath?: LearningPath
   const viewportHeight = useRef(0);
   const focusedBird = useRef(false);
   const pendingReveal = useRef<number | null>(null);
+  const transitioning = useRef(false);
   const [entered, setEntered] = useState(false);
+  const pathReady = Boolean(unitSlug && path?.module.slug === unitSlug);
 
   async function load(slug?: string | null) {
     const user = auth.currentUser;
@@ -82,8 +93,13 @@ export function LearningHub({ initialPath = null }: { initialPath?: LearningPath
     void load(concept.slug);
   }
 
+  function releaseTransition() {
+    transitioning.current = false;
+    setPendingTab(null);
+  }
+
   function closeUnit() {
-    if (!unitSlug) return;
+    if (!unitSlug || transitioning.current) return;
     setEntered(false);
     focusedBird.current = false;
     if (reduceMotion || path?.module.slug !== unitSlug) {
@@ -91,25 +107,45 @@ export function LearningHub({ initialPath = null }: { initialPath?: LearningPath
       clearUnit();
       return;
     }
-    slide.value = withTiming(0, { duration: 300, easing: Easing.out(Easing.cubic) }, (finished) => {
+    transitioning.current = true;
+    slide.value = withSpring(0, SLIDE_SPRING, (finished) => {
       if (finished) runOnJS(clearUnit)();
+      runOnJS(releaseTransition)();
     });
   }
 
+  function showTab(next: HubTab) {
+    transitioning.current = false;
+    slide.value = 0;
+    setPendingTab(null);
+    setTab(next);
+  }
+
   function selectTab(next: HubTab) {
-    if (next !== 'map') {
-      slide.value = 0;
-      setTab(next);
-      if (next === 'stickers') void load(null);
+    if (transitioning.current || next === tab) {
+      if (next === 'map' && tab === 'map' && unitSlug) closeUnit();
       return;
     }
+    if (next !== 'map') {
+      if (tab === 'map' && unitSlug && pathReady && !reduceMotion) {
+        transitioning.current = true;
+        setEntered(false);
+        setPendingTab(next);
+        if (next === 'stickers') void load(null);
+        slide.value = withSpring(0, SLIDE_SPRING, (finished) => {
+          if (finished) runOnJS(showTab)(next);
+          else runOnJS(releaseTransition)();
+        });
+        return;
+      }
+      if (next === 'stickers') void load(null);
+      showTab(next);
+      return;
+    }
+    setPendingTab(null);
     setTab('map');
     if (!unitSlug) {
       void load(null);
-      return;
-    }
-    if (tab === 'map') {
-      closeUnit();
       return;
     }
     slide.value = 0;
@@ -123,8 +159,6 @@ export function LearningHub({ initialPath = null }: { initialPath?: LearningPath
     void load();
   }, [initialPath]);
 
-  const pathReady = Boolean(unitSlug && path?.module.slug === unitSlug);
-
   useEffect(() => {
     if (!pathReady) return;
     if (reduceMotion) {
@@ -133,7 +167,7 @@ export function LearningHub({ initialPath = null }: { initialPath?: LearningPath
       return;
     }
     slide.value = 0;
-    slide.value = withTiming(1, { duration: 300, easing: Easing.out(Easing.cubic) }, (finished) => {
+    slide.value = withSpring(1, SLIDE_SPRING, (finished) => {
       if (finished) runOnJS(setEntered)(true);
     });
   }, [pathReady, reduceMotion, slide]);
@@ -162,11 +196,11 @@ export function LearningHub({ initialPath = null }: { initialPath?: LearningPath
   }, [tab]);
 
   const homeStyle = useAnimatedStyle(() => ({
-    opacity: interpolate(slide.value, [0, 1], [1, 0]),
-    transform: [{ translateX: interpolate(slide.value, [0, 1], [0, -width * 0.16]) }],
+    opacity: interpolate(slide.value, [0, 1], [1, 0], Extrapolation.CLAMP),
+    transform: [{ translateX: interpolate(slide.value, [0, 1], [0, -width * 0.16], Extrapolation.CLAMP) }],
   }));
   const pathStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: interpolate(slide.value, [0, 1], [width, 0]) }],
+    transform: [{ translateX: interpolate(slide.value, [0, 1], [width, 0], Extrapolation.CLAMP) }],
   }));
 
   async function finishLesson(mistakes: number) {
@@ -211,11 +245,11 @@ export function LearningHub({ initialPath = null }: { initialPath?: LearningPath
             <ScrollView
               contentContainerStyle={{ paddingBottom: 128 + insets.bottom }}
               showsVerticalScrollIndicator={false}>
-              {tab === 'map' ? <ConceptShelf concepts={path.concepts} onOpen={openConcept} /> : null}
-              {tab === 'aviary' ? (
-                <Aviary displayName={path.displayName} stickers={path.stickers} medals={path.medals} />
-              ) : null}
-              {tab === 'stickers' ? <StickerBook stickers={path.stickers} /> : null}
+              <HubPanels
+                tab={pendingTab ?? tab}
+                path={path}
+                onOpen={openConcept}
+              />
             </ScrollView>
           </Animated.View>
           {tab === 'map' && pathReady && unitSlug ? (
@@ -273,7 +307,7 @@ export function LearningHub({ initialPath = null }: { initialPath?: LearningPath
         </View>
       )}
       <View style={[styles.dock, { bottom: Math.max(insets.bottom, 10) }]}>
-        <HubBar tab={tab} onChange={selectTab} />
+        <HubBar tab={pendingTab ?? tab} onChange={selectTab} />
       </View>
       {path && !path.checkedIn && !lesson ? (
         <StreakCheckIn
@@ -309,6 +343,22 @@ export function LearningHub({ initialPath = null }: { initialPath?: LearningPath
   );
 }
 
+function HubPanels({
+  tab,
+  path,
+  onOpen,
+}: {
+  tab: HubTab;
+  path: LearningPath;
+  onOpen: (concept: LearningConcept) => void;
+}) {
+  if (tab === 'aviary') {
+    return <Aviary displayName={path.displayName} stickers={path.stickers} medals={path.medals} />;
+  }
+  if (tab === 'stickers') return <StickerBook stickers={path.stickers} />;
+  return <ConceptShelf concepts={path.concepts} onOpen={onOpen} />;
+}
+
 function unitLabel(path: LearningPath, slug: string): string {
   const playable = path.concepts.filter((concept) => !concept.comingSoon);
   const index = playable.findIndex((concept) => concept.slug === slug);
@@ -318,7 +368,7 @@ function unitLabel(path: LearningPath, slug: string): string {
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-    backgroundColor: '#FFF7EF',
+    backgroundColor: palette.canvas,
   },
   stage: {
     flex: 1,
@@ -330,7 +380,7 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
     left: 0,
-    backgroundColor: '#FFF7EF',
+    backgroundColor: palette.canvas,
   },
   loading: {
     flex: 1,

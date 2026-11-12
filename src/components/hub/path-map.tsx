@@ -8,13 +8,15 @@ import Animated, {
   useSharedValue,
   withDelay,
   withRepeat,
+  withSpring,
   withTiming,
 } from 'react-native-reanimated';
 
-import { pathArt } from '@/components/hub/art';
-import { Danfe } from '@/components/hub/danfe';
+import { TAP_SPRING } from '@/components/motion/springs';
+import { pathArt } from '@/content/path-art';
+import { Danfe } from '@/components/mascot/danfe';
 import { touch } from '@/lib/touch';
-import { useReduceMotion } from '@/components/hub/use-reduce-motion';
+import { useReduceMotion } from '@/hooks/use-reduce-motion';
 import { Fonts, palette } from '@/constants/theme';
 import type { LearningNode } from '@/types/path';
 
@@ -215,7 +217,7 @@ function PathDot({ lit, top, shift }: { lit: boolean; top: number; shift: number
   const scale = useSharedValue(lit ? 1 : 0.7);
 
   useEffect(() => {
-    scale.value = lit ? withTiming(1, { duration: 220, easing: Easing.out(Easing.back(1.8)) }) : 0.7;
+    scale.value = lit ? withSpring(1, TAP_SPRING) : 0.7;
   }, [lit, scale]);
 
   const animated = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
@@ -361,13 +363,14 @@ function NodeCircle({
   pressed: boolean;
 }) {
   const digit = /^n\d+$/.test(node.art);
+  const drawing = /^(tauko|aakha|kaan|naak|mukh|haat|khutta|body-sticker)$/.test(node.art);
   const chest = node.nodeType === 'chest';
   return (
     <View style={[styles.circle, { borderColor: ring }, muted && styles.circleLocked, pressed && styles.circlePressed]}>
       <Image
         source={pathArt(chest ? 'chest' : node.art)}
-        style={[styles.art, digit && styles.digit, muted && styles.artLocked]}
-        contentFit={digit ? 'contain' : 'cover'}
+        style={[styles.art, digit && styles.digit, drawing && styles.drawing, muted && styles.artLocked]}
+        contentFit={digit || drawing ? 'contain' : 'cover'}
         transition={0}
         accessibilityLabel={node.title}
       />
@@ -552,6 +555,10 @@ const styles = StyleSheet.create({
   digit: {
     width: 68,
     height: 68,
+  },
+  drawing: {
+    width: 74,
+    height: 74,
   },
   artLocked: {
     opacity: 0.38,

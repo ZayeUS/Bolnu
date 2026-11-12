@@ -2,11 +2,12 @@ import { Image } from 'expo-image';
 import { SymbolView } from 'expo-symbols';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import Animated, { Easing, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 
-import { pathArt } from '@/components/hub/art';
-import { useReduceMotion } from '@/components/hub/use-reduce-motion';
-import { RiseIn } from '@/components/ui/rise-in';
+import { TAP_SPRING } from '@/components/motion/springs';
+import { pathArt } from '@/content/path-art';
+import { useReduceMotion } from '@/hooks/use-reduce-motion';
+import { RiseIn } from '@/components/motion/rise-in';
 import { Fonts, palette } from '@/constants/theme';
 import { touch } from '@/lib/touch';
 import type { LearningConcept } from '@/types/path';
@@ -166,9 +167,9 @@ function ClickInvite({ reduceMotion }: { reduceMotion: boolean }) {
     if (reduceMotion) return;
     y.value = withRepeat(
       withSequence(
-        withTiming(-12, { duration: 280, easing: Easing.out(Easing.quad) }),
-        withTiming(0, { duration: 240, easing: Easing.in(Easing.quad) }),
-        withTiming(0, { duration: 140 }),
+        withTiming(-12, { duration: 220, easing: Easing.out(Easing.quad) }),
+        withSpring(0, TAP_SPRING),
+        withTiming(0, { duration: 180 }),
       ),
       -1,
       false,
@@ -216,7 +217,7 @@ function ClickInvite({ reduceMotion }: { reduceMotion: boolean }) {
       </View>
       <View style={styles.tail} />
       <Image
-        source={require('@/assets/images/logo/logo.png')}
+        source={require('@/assets/images/danfe/standing.png')}
         style={styles.inviteBird}
         contentFit="contain"
         transition={0}
@@ -229,7 +230,8 @@ function ClickInvite({ reduceMotion }: { reduceMotion: boolean }) {
 function conceptImage(slug: string) {
   if (slug === 'numbers') return pathArt('n1');
   if (slug === 'family') return pathArt('baba');
-  if (slug === 'travel') return require('@/assets/images/logo/logo.png');
+  if (slug === 'body') return pathArt('tauko');
+  if (slug === 'travel') return require('@/assets/images/danfe/standing.png');
   return pathArt('momo');
 }
 

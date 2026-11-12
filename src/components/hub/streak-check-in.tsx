@@ -9,16 +9,18 @@ import Animated, {
   withDelay,
   withRepeat,
   withSequence,
+  withSpring,
   withTiming,
   type SharedValue,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { ENTER_SPRING, FADE_IN, POP_SPRING } from '@/components/motion/springs';
 import { AuthButton } from '@/components/ui/auth-button';
 import { Fonts, palette } from '@/constants/theme';
 
-const LOGO = require('@/assets/images/logo/logo.png');
-const STREAK = require('@/assets/images/streak/danfe-streak.png');
+const LOGO = require('@/assets/images/danfe/standing.png');
+const STREAK = require('@/assets/images/danfe/streak.png');
 
 const SHOWS = [
   { x: -120, y: -160, delay: 0, color: palette.danfe.amber },
@@ -52,8 +54,8 @@ export function StreakCheckIn({ streak, reduceMotion, onCheckIn, onDone }: Strea
 
   useEffect(() => {
     if (reduceMotion) return;
-    enter.value = withTiming(1, { duration: 480, easing: Easing.out(Easing.cubic) });
-    enterY.value = withTiming(0, { duration: 560, easing: Easing.out(Easing.cubic) });
+    enter.value = withTiming(1, FADE_IN);
+    enterY.value = withSpring(0, ENTER_SPRING);
   }, [enter, enterY, reduceMotion]);
 
   useEffect(() => {
@@ -75,14 +77,9 @@ export function StreakCheckIn({ streak, reduceMotion, onCheckIn, onDone }: Strea
       return;
     }
     pop.value = 0.72;
-    pop.value = withSequence(
-      withTiming(1.06, { duration: 320, easing: Easing.out(Easing.back(1.6)) }),
-      withTiming(1, { duration: 160 }),
-    );
-    scale.value = withSequence(
-      withTiming(1.22, { duration: 240, easing: Easing.out(Easing.back(1.7)) }),
-      withTiming(1, { duration: 180 }),
-    );
+    pop.value = withSpring(1, POP_SPRING);
+    scale.value = 0.84;
+    scale.value = withSpring(1, POP_SPRING);
   }, [phase, pop, reduceMotion, scale]);
 
   const pageStyle = useAnimatedStyle(() => ({
@@ -238,7 +235,7 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
     zIndex: 30,
-    backgroundColor: '#FFF7EF',
+    backgroundColor: palette.canvas,
     alignItems: 'center',
     paddingHorizontal: 24,
   },

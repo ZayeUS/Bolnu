@@ -2,9 +2,10 @@ import { Image } from 'expo-image';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { medalArt, pathArt } from '@/components/hub/art';
-import { Danfe } from '@/components/hub/danfe';
-import { useReduceMotion } from '@/components/hub/use-reduce-motion';
+import { Danfe } from '@/components/mascot/danfe';
+import { RiseIn } from '@/components/motion/rise-in';
+import { medalArt, pathArt } from '@/content/path-art';
+import { useReduceMotion } from '@/hooks/use-reduce-motion';
 import { Fonts, palette } from '@/constants/theme';
 import { touch } from '@/lib/touch';
 import type { LearningMedal, LearningSticker } from '@/types/path';
@@ -47,8 +48,10 @@ export function Aviary({ displayName, stickers, medals }: AviaryProps) {
 
   return (
     <View style={styles.wrap}>
-      <Text style={styles.kicker}>Aviary</Text>
-      <Text style={styles.title}>{name}</Text>
+      <RiseIn>
+        <Text style={styles.kicker}>Aviary</Text>
+        <Text style={styles.title}>{name}</Text>
+      </RiseIn>
       <Pressable accessibilityRole="button" accessibilityLabel="Tap Danfe" onPress={boop} style={styles.stage}>
         <Danfe mood={mood} width={150} height={184} reduceMotion={reduceMotion} />
       </Pressable>
